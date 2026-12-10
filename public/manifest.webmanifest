@@ -1,0 +1,10 @@
+{
+  "name": "PowerGrade",
+  "short_name": "PowerGrade",
+  "description": "Software lies. Physics doesn't. Solar panel truth tester.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#FFF8EC",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

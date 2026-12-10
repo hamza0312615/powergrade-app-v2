@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  background: #FFF8EC;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  color: #3D4A5C;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .btn-amber {
+    @apply font-display font-bold;
+    color: #14467C !important;
+    background: linear-gradient(135deg, #FFB300 0%, #FF8F00 100%);
+  }
+  /* Explicit contrast-safe dark buttons — never rely on inherited colour
+     (the live preview rendered navy pills with invisible labels). */
+  .btn-navy {
+    @apply font-display font-bold;
+    color: #FFFFFF !important;
+    background: #14467C;
+  }
+  .btn-bad {
+    @apply font-display font-bold;
+    color: #FFFFFF !important;
+    background: #D64541;
+  }
+  .btn-sky {
+    @apply font-display font-bold;
+    color: #FFFFFF !important;
+    background: #039BE5;
+  }
+  .card {
+    @apply bg-card rounded-card shadow-warm;
+  }
+  .field {
+    @apply w-full rounded-2xl px-4 py-3 font-display font-semibold text-navy text-[15px] outline-none transition-colors;
+    background: #FFF8EC;
+    border: 2px solid #E8D9B8;
+  }
+  .field:focus {
+    background: #FFFDF8;
+    border-color: #FFB300;
+  }
+  .field::placeholder {
+    color: #7A6A4F;
+    font-family: Inter, system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 13.5px;
+  }
+}
+
+/* Fake Label Alarm: pulsing red ring around the alert card (visual state
+   landed Round 2; the Web Audio beep joined in Round 5, lib/sound.js). */
+@keyframes alarmPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(214, 69, 65, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(214, 69, 65, 0); }
+}
+.alarm-pulse {
+  border-color: #D64541;
+  animation: alarmPulse 1.1s ease-in-out infinite;
+}
+
+/* Cell Fault X-Ray: the suspected section breathes red (Round 5). */
+@keyframes xrayPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.xray-pulse {
+  animation: xrayPulse 1.2s ease-in-out infinite;
+}
+
+/* Soft sun glow used behind the telemetry card (Solar Theme motif). */
+.sun-glow {
+  background:
+    radial-gradient(closest-side, rgba(255, 179, 0, 0.22), rgba(255, 179, 0, 0) 70%);
+}
+
+/* Solar-cell panel backdrop: since Round 7 this is the deep-navy ground
+   the real 3D panel (components/Panel3D.jsx) floats over — and, with
+   .panel-cells, the permanent fallback graphic wherever WebGL is
+   unavailable or the 3D chunk has not loaded yet. */
+.panel-graphic {
+  background: linear-gradient(150deg, #1D5C99 0%, #14467C 55%, #0F3560 100%);
+}
+.panel-cells {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.20) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.20) 1px, transparent 1px);
+  background-size: 100% 16.66%, 8.33% 100%;
+}

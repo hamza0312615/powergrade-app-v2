@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// PowerGrade Firestore security rules.
+// Data model: users/{uid}/tests/{testId}
+// Each signed-in user can read/write ONLY their own tests.
+// Everything else is denied by default.
+//
+// Deploy: Firebase Console > Firestore Database > Rules > paste > Publish.
+// (These rules are NOT deployed automatically by the app build.)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/tests/{testId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
