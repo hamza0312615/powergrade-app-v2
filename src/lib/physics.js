@@ -120,6 +120,131 @@ export function simulateSweep({ labelW, condition = 'healthy', labelIsc = null, 
   return { voc: +voc.toFixed(2), isc: +isc.toFixed(3), tempC, points }
 }
 
+
+// ---------------------------------------------------------------------------
+// Algorithm definitions (see ALGORITHMS.md for plain-words versions).
+//
+// Curve cleaning: sort by voltage, average duplicate voltages, then enforce
+// the physical rule that current cannot rise as voltage rises (isotonic
+// regression: neighbouring points that violate monotonicity are averaged
+// together). This removes measurement noise spikes WITHOUT inventing data —
+// every cleaned value is an average of measured values, never extrapolated.
+// Pmax/Vmp/Imp are read from the cleaned curve; raw points are preserved.
+//
+// Sunlight estimation: PRIMARY = measured Isc / label Isc (the panel itself
+// is the sensor, calibrated by its own sticker). SECONDARY = luxEst/100000
+// (100,000 lux ≈ full standard sun) when the box provides it — the lux
+// module is uncalibrated until compared in real sun, so it never overrides
+// Isc; it only fills in when label Isc is unknown, and large disagreement
+// (>35% relative) is flagged, not averaged away. Fractions are bounded to
+// 0..1.3 (above 1 = brighter than standard / label understates Isc).
+//
+// Expected watts in current weather =
+//   labelW × sunlightFraction (bounded 0..1.15) × temperatureFactor
+//   temperatureFactor = 1 − 0.004 × max(0, tempC − 25), floored at 0.70
+//   (−0.4%/°C above 25°C, typical crystalline-silicon power coefficient;
+//    unknown temperature → factor 1 and flagged, never guessed).
+//
+// Health % = sunlight-corrected Pmax / labelW × 100 (capped display 100).
+// Correction factor = 1/sunlightFraction, capped at 1.8× for grading safety.
+// Grades: A ≥90, B 75–89, C 60–74, Reject <60; no grade in weak sun
+// (fraction <0.55) or implausible curve (FF outside 0.30–0.90).
+// Fair price = round(correctedPmax) × rateRsPerW (gradable tests only).
+//
+// Rs (series resistance) ≈ −dV/dI near Voc (points above 85% Voc);
+// Rsh (shunt resistance) ≈ −dV/dI near Isc (points below 20% Voc).
+// Both from least-squares slope of V against I; null when the curve does
+// not have enough spread in that region — never a made-up number.
+// ---------------------------------------------------------------------------
+export const FULL_SUN_LUX = 100000
+export const TEMP_COEFF_PER_C = 0.004
+
+export function cleanCurvePoints(points) {
+  const sorted = [...points].sort((a, b) => a.v - b.v)
+  const deduped = []
+  for (const pt of sorted) {
+    const last = deduped[deduped.length - 1]
+    if (last && Math.abs(last.v - pt.v) < 1e-9) { last.i = (last.i + pt.i) / 2; last.n++ }
+    else deduped.push({ v: pt.v, i: pt.i, n: 1 })
+  }
+  // Isotonic regression (decreasing): pool adjacent violators.
+  const blocks = []
+  for (const pt of deduped) {
+    let block = { v: pt.v, sum: pt.i, n: 1, vs: [pt.v] }
+    while (blocks.length && blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n < block.sum / block.n) {
+      const prev = blocks.pop()
+      block = { sum: prev.sum + block.sum, n: prev.n + block.n, vs: [...prev.vs, ...block.vs] }
+    }
+    blocks.push(block)
+  }
+  const cleaned = []
+  for (const b of blocks) for (const v of b.vs) cleaned.push({ v, i: +(b.sum / b.n).toFixed(5) })
+  return cleaned
+}
+
+export function estimateSunlight({ isc, labelIsc = null, luxEst = null }) {
+  const bound = (x) => Math.min(1.3, Math.max(0, x))
+  const iscRatio = labelIsc != null && isc > 0 ? bound(isc / labelIsc) : null
+  const luxFraction = luxEst != null && Number.isFinite(luxEst) && luxEst >= 0 ? bound(luxEst / FULL_SUN_LUX) : null
+  // Fusion: Isc ratio is the panel's own calibrated response (weight 0.7);
+  // lux is an independent light sensor (weight 0.3) but its scale
+  // (firmware LUX_PER_MV) is placeholder until calibrated in real sun, so
+  // lux-based estimates are marked uncalibrated. When both agree within
+  // 35% relative, weighted-average them (two sensors beat one). When they
+  // disagree strongly, trust Isc for grading, flag it, lower confidence —
+  // disagreement means shading on one sensor or lux miscalibration.
+  let fraction = null, source = null, disagreement = false, warning = null
+  let confidence = null, plusMinusPct = null
+  if (iscRatio != null && luxFraction != null) {
+    const denom = Math.max(iscRatio, luxFraction, 0.05)
+    disagreement = Math.abs(iscRatio - luxFraction) / denom > 0.35
+    if (disagreement) {
+      fraction = iscRatio; source = 'isc'; confidence = 'low'; plusMinusPct = 20
+      warning = 'Lux meter and panel current disagree on sunlight — trusting panel current. Lux calibration or shading check needed.'
+    } else {
+      fraction = 0.7 * iscRatio + 0.3 * luxFraction; source = 'fused'
+      confidence = fraction >= 0.55 ? 'high' : 'medium'
+      plusMinusPct = fraction >= 0.55 ? 6 : 12
+    }
+  } else if (iscRatio != null) {
+    fraction = iscRatio; source = 'isc'
+    confidence = fraction >= 0.55 ? 'medium' : 'low'
+    plusMinusPct = fraction >= 0.55 ? 8 : 15
+  } else if (luxFraction != null) {
+    fraction = luxFraction; source = 'lux'; confidence = 'low'; plusMinusPct = 20
+    warning = 'Sunlight estimated from lux meter only — uncalibrated until compared in real sun.'
+  }
+  return {
+    fraction, percent: fraction == null ? null : Math.round(fraction * 100),
+    source, iscRatio, luxFraction, disagreement, warning,
+    confidence, plusMinusPct, luxCalibrated: false,
+  }
+}
+
+export function temperatureFactor(tempC) {
+  if (tempC == null || !Number.isFinite(tempC)) return { factor: 1, known: false }
+  return { factor: Math.max(0.7, 1 - TEMP_COEFF_PER_C * Math.max(0, tempC - 25)), known: true }
+}
+
+function slopeResistance(points) {
+  if (points.length < 2) return null
+  const n = points.length
+  const mi = points.reduce((s, p) => s + p.i, 0) / n
+  const mv = points.reduce((s, p) => s + p.v, 0) / n
+  let num = 0, den = 0
+  for (const p of points) { num += (p.i - mi) * (p.v - mv); den += (p.i - mi) ** 2 }
+  if (den < 1e-12) return null
+  const r = -(num / den)
+  return Number.isFinite(r) && r > 0 ? r : null
+}
+
+export function estimateResistances(points, voc) {
+  return {
+    rsOhm: slopeResistance(points.filter((p) => p.v >= voc * 0.85)),
+    rshOhm: slopeResistance(points.filter((p) => p.v <= voc * 0.2)),
+  }
+}
+
 /** Analyse a sweep (simulated or from the real box) into a full result. */
 export const LOW_SUN_RATIO = 0.55
 export const MAX_CORRECTION = 1.8
@@ -135,8 +260,9 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
   for (const pt of pts) {
     if (!Number.isFinite(pt?.v) || !Number.isFinite(pt?.i) || pt.v < 0 || pt.i < 0) throw new Error('Sweep contains a bad point.')
   }
+  const cleaned = cleanCurvePoints(pts)
   let pmax = 0, vmp = 0, imp = 0
-  for (const pt of pts) {
+  for (const pt of cleaned) {
     const w = pt.v * pt.i
     if (w > pmax) { pmax = w; vmp = pt.v; imp = pt.i }
   }
@@ -146,10 +272,21 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
   const ff = voc && isc ? pmax / (voc * isc) : 0
   const badSweep = !(ff >= 0.3 && ff <= 0.9) || pmax <= 0
 
-  const sunRatio = labelIsc != null && isc > 0 ? isc / labelIsc : null
+  const sunlight = estimateSunlight({ isc, labelIsc, luxEst: sweep.luxEst ?? null })
+  const sunRatio = sunlight.fraction
   const lowSun = sunRatio != null && sunRatio < LOW_SUN_RATIO
-  const sunCorrected = sunRatio != null
-  const correctionFactor = sunCorrected ? Math.min(MAX_CORRECTION, labelIsc / isc) : 1
+  const sunCorrected = sunRatio != null && sunRatio > 0
+  const correctionFactor = sunCorrected ? Math.min(MAX_CORRECTION, 1 / sunRatio) : 1
+  const temp = temperatureFactor(sweep.tempC ?? null)
+  const expectedWattsAtCurrentSun = sunRatio == null ? null
+    : labelW * Math.min(1.15, sunRatio) * temp.factor
+  const expectedWattsRange = expectedWattsAtCurrentSun == null ? null : {
+    low: expectedWattsAtCurrentSun * (1 - (sunlight.plusMinusPct ?? 15) / 100),
+    high: expectedWattsAtCurrentSun * (1 + (sunlight.plusMinusPct ?? 15) / 100),
+    plusMinusPct: sunlight.plusMinusPct ?? 15,
+    confidence: sunlight.confidence,
+  }
+  const { rsOhm, rshOhm } = estimateResistances(cleaned, voc)
   const correctedPmax = pmax * correctionFactor
   const healthRaw = (correctedPmax / labelW) * 100
   const health = Math.min(100, healthRaw)
@@ -163,7 +300,7 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
   const wattClass = [...STANDARD_CLASSES].reverse().find((c) => c <= correctedPmax) || 10
   const fairPrice = gradable ? Math.round(correctedPmax) * rateRsPerW : 0
   const saved = gradable && askingRs != null && askingRs > fairPrice ? askingRs - fairPrice : 0
-  const correctedPoints = pts.map((pt) => ({ v: pt.v, i: +(pt.i * correctionFactor).toFixed(4) }))
+  const correctedPoints = cleaned.map((pt) => ({ v: pt.v, i: +(pt.i * correctionFactor).toFixed(4) }))
 
   return {
     voc, isc, vmp, imp, pmax,
@@ -171,9 +308,12 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
     health, healthRaw, grade, gradable, gradeReason, badSweep, ff,
     wattClass, fairPrice, saved, rateRsPerW, askingRs,
     tempC: sweep.tempC ?? null,
-    fault: detectFault(pts, { voc, isc, labelIsc, labelVoc }),
-    dna: dnaCode({ voc, isc, pmax, ff, points: pts }),
-    points: pts,
+    sunlight, expectedWattsAtCurrentSun, expectedWattsRange, temperatureFactor: temp.factor, temperatureKnown: temp.known,
+    luxEst: sweep.luxEst ?? null, luxMv: sweep.luxMv ?? null, rsOhm, rshOhm,
+    fault: detectFault(cleaned, { voc, isc, labelIsc, labelVoc }),
+    dna: dnaCode({ voc, isc, pmax, ff, points: cleaned, correctedPmax }),
+    points: cleaned,
+    rawPoints: pts,
     correctedPoints,
   }
 }
@@ -194,12 +334,17 @@ export function detectFault(points, { voc, isc, labelIsc, labelVoc }) {
 
 // Panel DNA fingerprint code (feature 20; Swap Guard comparison lives in
 // curveFingerprint / compareFingerprints below).
-export function dnaCode({ voc, isc, pmax, ff, points }) {
+export function dnaCode({ voc, isc, pmax, ff, points, correctedPmax = null }) {
+  // Identity code must be stable for the same panel in different sunlight:
+  // hash sun-stable quantities only — Voc, FF, sunlight-corrected watts
+  // (when known) and curve shape as normalised current (i / Isc), never
+  // raw current or raw watts, which scale with the weather.
   const samples = [0.15, 0.35, 0.55, 0.75, 0.9].map((f) => {
     const p = points[Math.min(points.length - 1, Math.floor(f * points.length))]
-    return p ? p.i.toFixed(3) : '0'
+    return p && isc > 0 ? (p.i / isc).toFixed(3) : '0'
   })
-  const str = `${voc.toFixed(2)}|${isc.toFixed(3)}|${pmax.toFixed(1)}|${ff.toFixed(3)}|${samples.join('|')}`
+  const watts = correctedPmax ?? pmax
+  const str = `${voc.toFixed(1)}|${watts.toFixed(0)}|${ff.toFixed(2)}|${samples.join('|')}`
   let h = seedFrom(str)
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
   let code = ''

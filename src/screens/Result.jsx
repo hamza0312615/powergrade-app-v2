@@ -315,6 +315,13 @@ export default function Result({ resultData: data, onNavigate, onOpenPassport })
           </div>
           <p className="text-[13.5px] text-ink leading-relaxed mt-4">{VERDICTS[result.grade] || 'No verdict yet — retest in strong sunlight for a grade you can trust.'}</p>
           <p className="text-[13px] text-ink mt-2">{result.fault.text}</p>
+          {result.expectedWattsAtCurrentSun != null && (
+            <p className="text-[13px] text-ink mt-2">
+              Expected in this sunlight{result.sunlight?.percent != null ? ` (${result.sunlight.percent}% sun)` : ''}: ~{Math.round(result.expectedWattsAtCurrentSun)} W
+              {result.expectedWattsRange ? ` (${Math.round(result.expectedWattsRange.low)}–${Math.round(result.expectedWattsRange.high)} W)` : ''} · Measured: {Math.round(result.pmax)} W
+              {result.sunlight?.warning ? <span className="block text-[12px] text-warmgrey mt-1">{result.sunlight.warning}</span> : null}
+            </p>
+          )}
           <p className="text-[12px] text-warmgrey italic mt-3">{HONEST_LINE}</p>
         </motion.section>
       )}

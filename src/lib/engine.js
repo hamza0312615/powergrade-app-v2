@@ -78,7 +78,7 @@ export function mapEsp32Response(data) {
       ? null
       : `Curve shape is unusual (fill factor ${ff.toFixed(2)}) — training-rig sweep in weak light. Result is approximate; retest in strong sunlight.`,
   }
-  return { voc, isc, tempC: numOrNull(data.tempC), points, quality }
+  return { voc, isc, tempC: numOrNull(data.tempC), luxMv: numOrNull(data.luxMv), luxEst: numOrNull(data.luxEst), points, quality }
 }
 
 /** One real sweep from the box. Rejects with a plain-words Error. */
