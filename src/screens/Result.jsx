@@ -212,7 +212,7 @@ export default function Result({ resultData: data, onNavigate, onOpenPassport })
 
       {!result.gradable && (
         <section className="rounded-card border-2 border-amber bg-cream p-4" role="alert">
-          <p className="font-display font-bold text-navy text-[16px]">{result.lowSun ? 'Too little sun to grade — raw peak only' : 'Bad sweep — no grade'}</p>
+          <p className="font-display font-bold text-navy text-[16px]">{result.lowSun ? 'Too little sun to grade — raw peak only' : 'Approximate result — no grade'}</p>
           <p className="text-[12.5px] text-ink mt-1">{result.gradeReason} Raw peak {Math.round(result.pmax)}W at Isc {result.isc.toFixed(2)}A. No grade, fair price or savings are claimed from this test.</p>
         </section>
       )}

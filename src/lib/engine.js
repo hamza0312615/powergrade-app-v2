@@ -63,11 +63,22 @@ export function mapEsp32Response(data) {
   if (maxPointV > voc * 1.05) {
     throw new Error('The box reply is inconsistent — sweep voltage exceeds its own Voc.')
   }
+  // Curve quality is NOT a connection test. The resistive-PWM training
+  // rig indoors legitimately returns PWM-averaged points whose fill
+  // factor exceeds the plausible panel range; the box has still replied,
+  // so connect and carry a plain-words warning instead of rejecting.
+  // Grading honesty stays in physics.analyzeSweep (no grade outside
+  // FF 0.30–0.90, weak-light refusal unchanged).
   const ff = pmax / (voc * isc)
-  if (ff > 0.95) {
-    throw new Error('The box reply is not a plausible panel curve (fill factor above 0.95).')
+  const plausible = ff >= 0.30 && ff <= 0.90
+  const quality = {
+    ff,
+    plausible,
+    warning: plausible
+      ? null
+      : `Curve shape is unusual (fill factor ${ff.toFixed(2)}) — training-rig sweep in weak light. Result is approximate; retest in strong sunlight.`,
   }
-  return { voc, isc, tempC: numOrNull(data.tempC), points }
+  return { voc, isc, tempC: numOrNull(data.tempC), points, quality }
 }
 
 /** One real sweep from the box. Rejects with a plain-words Error. */
@@ -100,7 +111,7 @@ export async function fetchEsp32Sweep({ timeoutMs = ESP32_TIMEOUT_MS, fetchFn } 
 // succeeded this session) · 'unreachable' (it failed; reason says why, in
 // plain words). Home's DEMO FEED label may only be replaced when status is
 // 'connected' — no fake ONLINE states anywhere.
-let boxState = { status: 'demo', reason: null, lastOkAt: null }
+let boxState = { status: 'demo', reason: null, lastOkAt: null, qualityWarning: null }
 const listeners = new Set()
 
 export function getBoxState() { return boxState }
@@ -128,33 +139,33 @@ function friendlyReason(e) {
 /** The Connect button: one real fetch decides, honestly either way. */
 export async function connectToBox(deps = {}) {
   if (isHttpsPage() && !deps.fetchFn) {
-    setBoxState({ status: 'unreachable', reason: HTTPS_BOX_MESSAGE })
+    setBoxState({ status: 'unreachable', reason: HTTPS_BOX_MESSAGE, qualityWarning: null })
     return { ok: false, reason: HTTPS_BOX_MESSAGE }
   }
-  setBoxState({ status: 'checking', reason: null })
+  setBoxState({ status: 'checking', reason: null, qualityWarning: null })
   try {
     const sweep = await fetchEsp32Sweep(deps)
-    setBoxState({ status: 'connected', reason: null, lastOkAt: Date.now() })
+    setBoxState({ status: 'connected', reason: null, lastOkAt: Date.now(), qualityWarning: sweep.quality?.warning ?? null })
     return { ok: true, sweep }
   } catch (e) {
     const reason = friendlyReason(e)
-    setBoxState({ status: 'unreachable', reason })
+    setBoxState({ status: 'unreachable', reason, qualityWarning: null })
     return { ok: false, reason }
   }
 }
 
 export function disconnectBox() {
-  setBoxState({ status: 'demo', reason: null })
+  setBoxState({ status: 'demo', reason: null, qualityWarning: null })
 }
 
 /** Fetch a sweep for a screen that just wants fresh box data (Home). */
 export async function pollBoxSweep(deps = {}) {
   try {
     const sweep = await fetchEsp32Sweep(deps)
-    setBoxState({ status: 'connected', reason: null, lastOkAt: Date.now() })
+    setBoxState({ status: 'connected', reason: null, lastOkAt: Date.now(), qualityWarning: sweep.quality?.warning ?? null })
     return sweep
   } catch (e) {
-    setBoxState({ status: 'unreachable', reason: friendlyReason(e) })
+    setBoxState({ status: 'unreachable', reason: friendlyReason(e), qualityWarning: null })
     throw e
   }
 }
@@ -175,11 +186,11 @@ export async function activeSource(params, deps = {}) {
   if (boxState.status === 'connected') {
     try {
       const sweep = await fetchEsp32Sweep(deps)
-      setBoxState({ lastOkAt: Date.now() })
+      setBoxState({ lastOkAt: Date.now(), qualityWarning: sweep.quality?.warning ?? null })
       return { ...sweep, source: 'esp32' }
     } catch (e) {
       const reason = friendlyReason(e)
-      setBoxState({ status: 'unreachable', reason })
+      setBoxState({ status: 'unreachable', reason, qualityWarning: null })
       return { ...(await runDemoSweep(params)), fallbackReason: reason }
     }
   }

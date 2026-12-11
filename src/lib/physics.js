@@ -155,7 +155,7 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
   const health = Math.min(100, healthRaw)
   const gradable = !lowSun && !badSweep
   const gradeReason = badSweep
-    ? 'Bad sweep — fill factor outside the plausible 0.30–0.90 range. Check clips and retest.'
+    ? `${lowSun ? 'Too little sun to grade. ' : ''}Curve shape is unusual (fill factor ${ff.toFixed(2)}) — training-rig sweep in weak light. Result is approximate; retest in strong sunlight.`
     : lowSun
       ? 'Too little sun to grade — raw peak only. Retest in strong sunlight.'
       : null

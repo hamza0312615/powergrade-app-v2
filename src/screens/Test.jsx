@@ -247,6 +247,9 @@ export default function Test({ onTestComplete }) {
                 ? `${box.reason} Tests keep working in Demo Mode below.`
                 : 'No box connected. Join the box\'s Wi-Fi, then connect — or just test in Demo Mode.'}
         </p>
+        {box.status === 'connected' && box.qualityWarning && (
+          <p className="text-[12.5px] font-semibold text-amber-text bg-cream rounded-2xl px-3.5 py-2.5 mt-2.5" role="alert">⚠ {box.qualityWarning}</p>
+        )}
         {box.status === 'connected' ? (
           <button onClick={() => disconnectBox()} className="mt-3 px-4 py-2.5 rounded-full border-2 border-[#F0E2C4] text-navy text-[13px] font-bold">
             Disconnect — back to Demo Mode
