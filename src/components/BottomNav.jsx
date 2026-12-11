@@ -24,7 +24,7 @@ export default function BottomNav({ active, onNavigate }) {
             <button
               key={t.id}
               onClick={() => onNavigate(t.id)}
-              className={`flex flex-col items-center gap-0.5 px-3.5 py-2 rounded-full text-[11px] font-semibold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3.5 py-2.5 rounded-full text-[11px] font-semibold transition-colors ${
                 isActive ? 'bg-cream text-amber-text' : 'text-warmgrey'
               }`}
               aria-current={isActive ? 'page' : undefined}

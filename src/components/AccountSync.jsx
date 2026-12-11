@@ -53,7 +53,7 @@ export default function AccountSync() {
         {signedIn ? (
           <button
             onClick={() => signOutUser()}
-            className="shrink-0 py-2 px-4 rounded-full border-2 border-[#F0E2C4] text-navy text-[13px] font-bold"
+            className="shrink-0 py-2.5 px-4 rounded-full border-2 border-[#F0E2C4] text-navy text-[13px] font-bold"
           >
             Sign out
           </button>
@@ -61,7 +61,7 @@ export default function AccountSync() {
           <button
             onClick={handleSignIn}
             disabled={busy}
-            className="shrink-0 py-2 px-4 rounded-full btn-amber text-[13px] shadow-warmSm disabled:opacity-60"
+            className="shrink-0 py-2.5 px-4 rounded-full btn-amber text-[13px] shadow-warmSm disabled:opacity-60"
           >
             {busy ? 'Opening…' : 'Sign in with Google'}
           </button>

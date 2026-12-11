@@ -136,14 +136,14 @@ export default function Test({ onTestComplete }) {
             <button
               key={w}
               onClick={() => pickChip(w)}
-              className={`px-4 py-2 rounded-full font-display font-bold text-[14px] ${
+              className={`px-4 py-2.5 rounded-full font-display font-bold text-[14px] ${
                 labelW === w ? 'btn-amber shadow-warmSm' : 'bg-ivory text-navy'
               }`}
             >
               {w}W
             </button>
           ))}
-          <span className="px-4 py-2 rounded-full bg-ivory text-warmgrey text-[13px] font-semibold self-center">or type any size ↓</span>
+          <span className="px-4 py-2.5 rounded-full bg-ivory text-warmgrey text-[13px] font-semibold self-center">or type any size ↓</span>
         </div>
         <div className="flex items-end gap-2 mt-4">
           <input
@@ -248,14 +248,14 @@ export default function Test({ onTestComplete }) {
                 : 'No box connected. Join the box\'s Wi-Fi, then connect — or just test in Demo Mode.'}
         </p>
         {box.status === 'connected' ? (
-          <button onClick={() => disconnectBox()} className="mt-3 px-4 py-2 rounded-full border-2 border-[#F0E2C4] text-navy text-[13px] font-bold">
+          <button onClick={() => disconnectBox()} className="mt-3 px-4 py-2.5 rounded-full border-2 border-[#F0E2C4] text-navy text-[13px] font-bold">
             Disconnect — back to Demo Mode
           </button>
         ) : (
           <button
             onClick={() => connectToBox()}
             disabled={box.status === 'checking'}
-            className="mt-3 px-4 py-2 rounded-full btn-navy text-[13px] font-bold disabled:opacity-60"
+            className="mt-3 px-4 py-2.5 rounded-full btn-navy text-[13px] font-bold disabled:opacity-60"
           >
             {box.status === 'checking' ? 'Connecting…' : 'Connect to box'}
           </button>
@@ -276,7 +276,7 @@ export default function Test({ onTestComplete }) {
                 <button
                   key={key}
                   onClick={() => setCondition(key)}
-                  className={`flex-1 py-2 rounded-full text-[13px] font-bold ${
+                  className={`flex-1 py-2.5 rounded-full text-[13px] font-bold ${
                     condition === key ? 'btn-navy' : 'bg-ivory text-navy'
                   }`}
                 >

@@ -98,7 +98,7 @@ export default function StickerScan({ onApply, onClose }) {
     >
       <div className="flex items-center justify-between">
         <p className={labelCls}>SCAN THE BACK STICKER</p>
-        <button onClick={onClose} aria-label="Close sticker scan" className="w-10 h-10 rounded-full bg-ivory text-navy font-bold">✕</button>
+        <button onClick={onClose} aria-label="Close sticker scan" className="h-10 px-4 rounded-full bg-ivory text-navy font-display font-bold text-[13.5px] shrink-0">✕ Close</button>
       </div>
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile} />
@@ -122,7 +122,7 @@ export default function StickerScan({ onApply, onClose }) {
             />
             <button
               onClick={handlePaste} disabled={!pasteText.trim()}
-              className="mt-2 px-4 py-2 rounded-full bg-ivory text-navy text-[13px] font-bold disabled:opacity-50"
+              className="mt-2 px-4 py-2.5 rounded-full bg-ivory text-navy text-[13px] font-bold disabled:opacity-50"
             >
               Read this text
             </button>

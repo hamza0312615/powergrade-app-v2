@@ -193,7 +193,7 @@ export default function Result({ resultData: data, onNavigate, onOpenPassport })
     <div className="px-5 pt-6 pb-28 space-y-5">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <button onClick={() => onNavigate(data.origin === 'history' ? 'history' : 'test')} aria-label="Back" className="w-11 h-11 rounded-full bg-card shadow-warmSm flex items-center justify-center text-navy font-bold">‹</button>
+          <button onClick={() => onNavigate(data.origin === 'history' ? 'history' : 'test')} aria-label="Back" className="h-11 px-4 rounded-full bg-card shadow-warmSm flex items-center justify-center gap-1 text-navy font-display font-bold text-[14px] shrink-0">‹ Back</button>
           <h1 className="font-display font-bold text-navy text-[22px]">Test Result</h1>
         </div>
         <span className="text-[11px] font-bold text-sky bg-sky-pale px-2.5 py-1 rounded-full">DNA {result.dna}</span>

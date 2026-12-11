@@ -56,7 +56,7 @@ function SwapGuard({ record, onBack, onOpenResult }) {
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-2.5">
-        <button onClick={onBack} aria-label="Back to History" className="w-11 h-11 rounded-full bg-card shadow-warmSm flex items-center justify-center text-navy font-bold">‹</button>
+        <button onClick={onBack} aria-label="Back to History" className="h-11 px-4 rounded-full bg-card shadow-warmSm flex items-center justify-center gap-1 text-navy font-display font-bold text-[14px] shrink-0">‹ Back</button>
         <div>
           <h2 className="font-display font-bold text-navy text-[20px] leading-tight">Swap Guard</h2>
           <p className="text-[12px] text-warmgrey">Panel DNA verification</p>
@@ -101,7 +101,7 @@ function SwapGuard({ record, onBack, onOpenResult }) {
             <button
               key={key}
               onClick={() => { setCondition(key); setPhase('ready'); setVerdict(null) }}
-              className={`flex-1 py-2 rounded-full text-[13px] font-bold ${condition === key ? 'btn-navy' : 'bg-ivory text-navy'}`}
+              className={`flex-1 py-2.5 rounded-full text-[13px] font-bold ${condition === key ? 'btn-navy' : 'bg-ivory text-navy'}`}
             >
               {c.label}
             </button>
@@ -168,7 +168,7 @@ function SwapGuard({ record, onBack, onOpenResult }) {
 function SubHeader({ title, sub, onBack }) {
   return (
     <header className="flex items-center gap-2.5">
-      <button onClick={onBack} aria-label="Back to History" className="w-11 h-11 rounded-full bg-card shadow-warmSm flex items-center justify-center text-navy font-bold">‹</button>
+      <button onClick={onBack} aria-label="Back to History" className="h-11 px-4 rounded-full bg-card shadow-warmSm flex items-center justify-center gap-1 text-navy font-display font-bold text-[14px] shrink-0">‹ Back</button>
       <div>
         <h2 className="font-display font-bold text-navy text-[20px] leading-tight">{title}</h2>
         <p className="text-[12px] text-warmgrey">{sub}</p>
@@ -281,8 +281,8 @@ function SystemsView({ history, onBack }) {
         {confirmId === detail.id ? (
           <div className="flex items-center gap-2 bg-[#FDECEA] rounded-2xl px-3.5 py-2.5">
             <p className="flex-1 text-[12.5px] font-semibold text-ink">Delete this system? Its tests stay in History.</p>
-            <button onClick={() => remove(detail.id)} className="px-3.5 py-2 rounded-full btn-bad text-[12.5px] font-bold">Delete</button>
-            <button onClick={() => setConfirmId(null)} className="px-3.5 py-2 rounded-full bg-white text-navy text-[12.5px] font-bold">Keep</button>
+            <button onClick={() => remove(detail.id)} className="px-3.5 py-2.5 rounded-full btn-bad text-[12.5px] font-bold">Delete</button>
+            <button onClick={() => setConfirmId(null)} className="px-3.5 py-2.5 rounded-full bg-white text-navy text-[12.5px] font-bold">Keep</button>
           </div>
         ) : (
           <button onClick={() => setConfirmId(detail.id)} className="w-full py-2.5 text-bad font-display font-bold text-[13.5px]">Delete this system</button>
@@ -427,7 +427,7 @@ function CleanRetest({ record, onBack, onOpenResult, onSaved }) {
             <button
               key={key}
               onClick={() => { setCondition(key); setPhase('ready'); setFresh(null); setSavedRetest(false) }}
-              className={`flex-1 py-2 rounded-full text-[13px] font-bold ${condition === key ? 'btn-navy' : 'bg-ivory text-navy'}`}
+              className={`flex-1 py-2.5 rounded-full text-[13px] font-bold ${condition === key ? 'btn-navy' : 'bg-ivory text-navy'}`}
             >
               {c.label}
             </button>
@@ -742,8 +742,8 @@ export default function History({ onOpenResult, onOpenPassport, guardId, onGuard
           {confirmId === t.id ? (
             <div className="flex items-center gap-2 mt-3.5 bg-[#FDECEA] rounded-2xl px-3.5 py-2.5">
               <p className="flex-1 text-[12.5px] font-semibold text-ink">Delete this test forever?</p>
-              <button onClick={() => remove(t.id)} className="px-3.5 py-2 rounded-full btn-bad text-[12.5px] font-bold">Delete</button>
-              <button onClick={() => setConfirmId(null)} className="px-3.5 py-2 rounded-full bg-white text-navy text-[12.5px] font-bold">Keep</button>
+              <button onClick={() => remove(t.id)} className="px-3.5 py-2.5 rounded-full btn-bad text-[12.5px] font-bold">Delete</button>
+              <button onClick={() => setConfirmId(null)} className="px-3.5 py-2.5 rounded-full bg-white text-navy text-[12.5px] font-bold">Keep</button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2 mt-3.5">
