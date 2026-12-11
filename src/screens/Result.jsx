@@ -6,7 +6,7 @@ import CellXRay from '../components/CellXRay.jsx'
 import FutureMachine from '../components/FutureMachine.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
 import { SpeakerIcon, StopIcon, PdfIcon } from '../components/icons.jsx'
-import { fakeLabelAlarm, genuineCurve, testQualityScore } from '../lib/physics.js'
+import { fakeLabelAlarm, genuineCurve, testQualityScore, DATASET_ATTRIBUTION } from '../lib/physics.js'
 import { playAlarmBeep } from '../lib/sound.js'
 import { verdictText, speakVerdict, stopSpeaking, speechAvailable, findUrduVoice } from '../lib/verdict.js'
 import { reportPdfBlob, reportFileName } from '../lib/report.js'
@@ -322,7 +322,11 @@ export default function Result({ resultData: data, onNavigate, onOpenPassport })
               {result.sunlight?.warning ? <span className="block text-[12px] text-warmgrey mt-1">{result.sunlight.warning}</span> : null}
             </p>
           )}
+          {result.ffBaseline?.below && result.ffBaseline.text && (
+            <p className="text-[13px] text-ink mt-2">{result.ffBaseline.text}</p>
+          )}
           <p className="text-[12px] text-warmgrey italic mt-3">{HONEST_LINE}</p>
+          <p className="text-[11px] text-warmgrey mt-1">{DATASET_ATTRIBUTION}</p>
         </motion.section>
       )}
 

@@ -311,6 +311,7 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
     sunlight, expectedWattsAtCurrentSun, expectedWattsRange, temperatureFactor: temp.factor, temperatureKnown: temp.known,
     luxEst: sweep.luxEst ?? null, luxMv: sweep.luxMv ?? null, rsOhm, rshOhm,
     fault: detectFault(cleaned, { voc, isc, labelIsc, labelVoc }),
+    ffBaseline: ffBaselineComparison(ff, isc),
     dna: dnaCode({ voc, isc, pmax, ff, points: cleaned, correctedPmax }),
     points: cleaned,
     rawPoints: pts,
@@ -318,15 +319,73 @@ export function analyzeSweep(sweep, { labelW, labelIsc = null, labelVoc = null, 
   }
 }
 
-// Fault hints from curve shape (spec §2).
-export function detectFault(points, { voc, isc, labelIsc, labelVoc }) {
-  // Step: an abrupt current drop in the plateau region of the curve.
-  let hasStep = false
+// ---------------------------------------------------------------------------
+// Public-dataset curve-shape rules. Source: Villegas-Ceballos et al.,
+// Zenodo 6386767 (CC BY 4.0) — 5,211 real I-V curves analyzed 11 Dec 2026
+// (~/workspace/powergrade/datasets/zenodo-6386767/results.md). The dataset
+// has no fault labels, so these are unsupervised threshold/baseline rules,
+// NOT a trained classifier and no accuracy is claimed. Domain gap: a
+// Colombian research module under shading/irradiance variation — rules are
+// hints only and never change the grade by themselves.
+//   Shading step: a mid-voltage (0.15–0.80 Voc) adjacent current drop
+//     >8% of Isc flagged only 23/4297 curves with Isc>=2A (median biggest
+//     drop 1.6% of Isc), so >8% is a rare, meaningful step.
+//   FF baseline: median fill factor of clean curves by Isc bin
+//     (overall median 0.744; strong-sun median 0.728).
+// ---------------------------------------------------------------------------
+export const DATASET_ATTRIBUTION = 'Curve-shape rules trained on public research data (Zenodo 6386767, CC BY 4.0); local data collection ongoing.'
+export const SHADING_STEP_DROP = 0.08 // fraction of Isc
+
+// Compact expected-FF baseline: [Isc upper bound (A, exclusive), typical FF]
+// condensed from the per-amp bin medians in model.json.
+export const FF_BASELINE_BY_ISC = [
+  [1, 0.688], [2, 0.732], [3, 0.752], [5, 0.764], [8, 0.766],
+  [11, 0.762], [15, 0.750], [20, 0.737], [30, 0.710], [Infinity, 0.660],
+]
+
+export function expectedFfBaseline(isc) {
+  if (!Number.isFinite(isc) || isc <= 0) return null
+  const row = FF_BASELINE_BY_ISC.find(([max]) => isc < max)
+  return row ? row[1] : null
+}
+
+// Compare measured FF with the dataset baseline for this current level.
+// "Meaningfully below" = at least 0.08 under typical (dataset p10 sits
+// roughly 0.02–0.05 below the median, so 0.08 is well outside normal
+// spread and does not fire on a healthy panel's soft knee).
+// Information only — never changes grade/health/fair price.
+export function ffBaselineComparison(ff, isc) {
+  const typical = expectedFfBaseline(isc)
+  if (typical == null || !Number.isFinite(ff)) return null
+  const delta = typical - ff
+  const below = delta >= 0.08 && ff >= 0.3 && ff <= 0.9
+  return {
+    typical, delta, below,
+    text: below
+      ? `Fill factor ${ff.toFixed(2)} vs typical ${typical.toFixed(2)} for this current (public research data) — curve is softer than usual; check shading, heat and connections.`
+      : null,
+  }
+}
+
+// Dataset shading-step rule on the cleaned curve: biggest adjacent current
+// drop between 0.15 and 0.80 Voc, as a fraction of Isc.
+export function shadingStep(points, { voc, isc }) {
+  if (!voc || !isc) return { hasStep: false, maxDropFrac: 0, atV: null }
+  let maxDropFrac = 0, atV = null
   for (let k = 1; k < points.length; k++) {
     const prev = points[k - 1], cur = points[k]
-    if (cur.v < voc * 0.7 && prev.i - cur.i > isc * 0.06 && cur.i < prev.i * 0.94) { hasStep = true; break }
+    if (cur.v >= voc * 0.15 && cur.v <= voc * 0.80) {
+      const drop = (prev.i - cur.i) / isc
+      if (drop > maxDropFrac) { maxDropFrac = drop; atV = cur.v }
+    }
   }
-  if (hasStep) return { kind: 'step', text: 'Step in the curve — a weak section, bypass-diode fault or partial shading is likely.' }
+  return { hasStep: maxDropFrac > SHADING_STEP_DROP, maxDropFrac, atV }
+}
+
+// Fault hints from curve shape (spec §2 + dataset rule above).
+export function detectFault(points, { voc, isc, labelIsc, labelVoc }) {
+  const step = shadingStep(points, { voc, isc })
+  if (step.hasStep) return { kind: 'step', text: 'Possible shading or weak section — curve has a step (dataset rule). Clean the panel, remove shade and retest.', step }
   if (labelIsc && isc < labelIsc * 0.9) return { kind: 'lowIsc', text: 'Current is low — soiling or weak cells are likely. Clean the panel and retest.' }
   if (labelVoc && voc < labelVoc * 0.93) return { kind: 'lowVoc', text: 'Voltage is low — shorted cells are likely.' }
   return { kind: 'none', text: 'Curve shape is clean — no fault signature found.' }
