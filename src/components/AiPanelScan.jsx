@@ -23,7 +23,7 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
   const [preview, setPreview] = useState(null)
   const [keySaved, setKeySaved] = useState(hasGeminiKey)
   const [keyText, setKeyText] = useState('')
-  const [showKey, setShowKey] = useState(!hasGeminiKey())
+  const [showKey, setShowKey] = useState(false)
   const fileRef = useRef(null)
 
   const labelCls = 'text-[11px] font-bold tracking-[0.14em] text-warmgrey'
@@ -40,7 +40,7 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
     if (!file) return
     setPreview(URL.createObjectURL(file))
     setError(''); setNote(''); setSurface(null)
-    if (!hasGeminiKey()) { setShowKey(true); return }
+    
     setBusy(true)
     try {
       if (mode === 'label') {
@@ -99,7 +99,7 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
           {t('Close')}
         </button>
       </div>
-      <p className="text-[12.5px] text-ink mt-1.5 font-semibold">{t('AI reads and sees. Physics decides.')}</p>
+      <p className="text-[12.5px] text-ink mt-1.5 font-semibold">{t('AI reads and sees. Physics decides.')} {t('AI scan runs securely — no key needed.')}</p>
 
       <div className="flex gap-2 mt-3">
         {[
@@ -119,7 +119,7 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
 
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile} />
       <button
-        onClick={() => (hasGeminiKey() ? fileRef.current?.click() : setShowKey(true))}
+        onClick={() => fileRef.current?.click()}
         disabled={busy}
         className="btn-amber w-full py-3.5 rounded-card shadow-warmSm text-[15px] mt-3 flex items-center justify-center gap-2 disabled:opacity-60"
       >

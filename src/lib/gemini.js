@@ -4,13 +4,17 @@
 // reads and reports visible condition; watts/grade/verdict always come
 // from the ESP32 sweep + physics, never from AI.
 //
-// API key: the user's own free key, entered once in the app and stored
-// only in this device's localStorage ('pg-gemini-key'). A build-time
-// VITE_GEMINI_API_KEY is honoured as fallback. No key is hardcoded.
+// Secure proxy first: the Gemini key lives only as a server-side
+// environment variable on the PowerGrade proxy (Vercel), never in this
+// client. If the proxy is unreachable or not yet configured, a user's
+// own free key (entered once, stored only in this device's
+// localStorage 'pg-gemini-key') is honoured as fallback. No key is
+// hardcoded.
 
 const KEY_STORAGE = 'pg-gemini-key'
 const MODEL = 'gemini-2.0-flash'
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+export const PROXY_URL = 'https://powergrade-proxy.vercel.app/api/scan'
 
 export function getGeminiKey() {
   try {
@@ -69,10 +73,26 @@ Return ONLY a JSON object, no markdown, no explanation, with exactly these keys:
 {"dust": "none"|"light"|"heavy", "cracks": boolean, "discoloration": "none"|"light"|"heavy", "burnMarks": boolean, "overallNote": string}
 Rules: report ONLY what is visibly present in the photo. Do not estimate watts, health or grade. If the photo does not show a panel surface, set dust/discoloration to "none", cracks/burnMarks to false, and say so in overallNote. overallNote: one short plain sentence.`
 
-async function callGemini(prompt, file) {
+async function callProxy(mode, img) {
+  let res
+  try {
+    res = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, imageBase64: img.data, mimeType: img.mime }),
+    })
+  } catch { return null }
+  if (!res.ok) return null
+  const json = await res.json().catch(() => null)
+  return json && json.result ? json.result : null
+}
+
+async function callGemini(prompt, file, mode) {
+  const img = await prepareImage(file)
+  const viaProxy = await callProxy(mode, img)
+  if (viaProxy) return viaProxy
   const key = getGeminiKey()
   if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e }
-  const img = await prepareImage(file)
   let res
   try {
     res = await fetch(ENDPOINT, {
@@ -107,7 +127,7 @@ const strOrNull = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
 // Returns {brand, model, watts, voc, isc, vmp, imp, confidence, notes}
 // with null for anything not clearly readable.
 export async function scanLabelWithAi(file) {
-  const r = await callGemini(LABEL_PROMPT, file)
+  const r = await callGemini(LABEL_PROMPT, file, 'label')
   return {
     brand: strOrNull(r.brand),
     model: strOrNull(r.model),
@@ -123,7 +143,7 @@ export async function scanLabelWithAi(file) {
 
 // Returns {dust, cracks, discoloration, burnMarks, overallNote}.
 export async function inspectSurfaceWithAi(file) {
-  const r = await callGemini(SURFACE_PROMPT, file)
+  const r = await callGemini(SURFACE_PROMPT, file, 'surface')
   const level = (v) => (['none', 'light', 'heavy'].includes(v) ? v : 'none')
   return {
     dust: level(r.dust),
