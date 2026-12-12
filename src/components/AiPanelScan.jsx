@@ -2,17 +2,16 @@ import React, { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CameraIcon } from './icons.jsx'
 import { useLang } from '../lib/i18n.jsx'
-import {
-  hasGeminiKey, saveGeminiKey, scanLabelWithAi, inspectSurfaceWithAi,
-} from '../lib/gemini.js'
+import { scanLabelWithAi, inspectSurfaceWithAi } from '../lib/gemini.js'
 
 // AI Panel Scan (Gemini Vision): one panel, two jobs.
 //  1) Scan sticker label  → auto-fills the New Test form (non-null only).
 //  2) Inspect panel surface → visible dust/cracks/discoloration/burns.
 // Honesty: AI reads and sees, physics decides. AI output is labelled
 // AI-read, every filled value stays editable, unsure fields stay empty,
-// and manual typing always works. The user's free Gemini API key is
-// entered once here and stored only on this device.
+// and manual typing always works. The Gemini key lives only on the
+// secure proxy server — there is no key entry in this app. If the scan
+// server is not live, the user is told plainly and types values manually.
 export default function AiPanelScan({ onApplyLabel, onClose }) {
   const { t } = useLang()
   const [mode, setMode] = useState('label') // label | surface
@@ -21,16 +20,13 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
   const [note, setNote] = useState('')
   const [surface, setSurface] = useState(null)
   const [preview, setPreview] = useState(null)
-  const [keySaved, setKeySaved] = useState(hasGeminiKey)
-  const [keyText, setKeyText] = useState('')
-  const [showKey, setShowKey] = useState(false)
   const fileRef = useRef(null)
 
   const labelCls = 'text-[11px] font-bold tracking-[0.14em] text-warmgrey'
 
   const errorText = (code) => {
     if (code === 'offline') return t('No internet — AI scan needs internet. Manual typing always works.')
-    if (code === 'bad-key') return t('The API key was not accepted. Check the key and try again.')
+    if (code === 'server-not-live') return t('AI scan server is not live yet — type sticker values manually, test works fully.')
     return t('AI scan failed. Try a clearer photo, or type the values yourself.')
   }
 
@@ -56,8 +52,7 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
         setSurface(await inspectSurfaceWithAi(file))
       }
     } catch (err) {
-      if (err.code === 'no-key') setShowKey(true)
-      else setError(errorText(err.code))
+      setError(errorText(err.code))
     } finally {
       setBusy(false)
     }
@@ -71,15 +66,6 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
         : t('Surface looks clean. Now run the physics test.')
     : ''
 
-  const saveKey = () => {
-    if (saveGeminiKey(keyText)) {
-      setKeySaved(hasGeminiKey())
-      setKeyText('')
-      setShowKey(false)
-      setNote(t('Key saved on this phone.'))
-      setError('')
-    }
-  }
 
   const row = (label, value) => (
     <div className="flex items-center justify-between py-1.5">
@@ -145,36 +131,6 @@ export default function AiPanelScan({ onApplyLabel, onClose }) {
         </div>
       )}
 
-      {/* API key entry — shown when no key is saved, or on demand */}
-      {showKey ? (
-        <div className="border-t border-[#F0E2C4] mt-4 pt-4">
-          <p className={labelCls}>{t('Gemini API key')}</p>
-          <p className="text-[12.5px] text-ink leading-relaxed mt-1.5">
-            {t('AI scan needs a free Gemini API key, saved only on this phone. Get one free from Google AI Studio (aistudio.google.com), then paste it here once.')}
-          </p>
-          <input
-            className="field mt-2.5" value={keyText} onChange={(e) => setKeyText(e.target.value)}
-            placeholder={t('Paste your Gemini API key')} aria-label={t('Gemini API key')}
-            autoComplete="off" spellCheck={false}
-          />
-          <button
-            onClick={saveKey} disabled={!keyText.trim()}
-            className="mt-2.5 px-4 py-2.5 rounded-full btn-navy text-[13px] font-bold disabled:opacity-50"
-          >
-            {t('Save key on this phone')}
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between mt-3">
-          <p className="text-[11.5px] text-warmgrey">{keySaved ? t('Key saved on this phone.') : ''}</p>
-          <button
-            onClick={() => { saveGeminiKey(''); setKeySaved(false); setShowKey(true) }}
-            className="text-[11.5px] font-bold text-warmgrey underline"
-          >
-            {t('Remove saved key')}
-          </button>
-        </div>
-      )}
     </motion.section>
   )
 }
