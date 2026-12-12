@@ -1,4 +1,5 @@
 import React from 'react'
+import { useLang } from '../lib/i18n.jsx'
 
 const Icon = ({ d }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -15,6 +16,7 @@ export const TABS = [
 ]
 
 export default function BottomNav({ active, onNavigate }) {
+  const { t: tr } = useLang()
   return (
     <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-card/95 backdrop-blur border-t border-[#F0E2C4] px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] z-40">
       <div className="flex justify-between">
@@ -30,7 +32,7 @@ export default function BottomNav({ active, onNavigate }) {
               aria-current={isActive ? 'page' : undefined}
             >
               <Icon d={t.d} />
-              {t.label}
+              {tr(t.label)}
             </button>
           )
         })}

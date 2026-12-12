@@ -1,4 +1,5 @@
 import React from 'react'
+import { useLang } from '../lib/i18n.jsx'
 import { motion } from 'framer-motion'
 
 // Hand-drawn SVG I-V chart (spec §6 prefers hand-drawn SVG for the draw-on
@@ -34,6 +35,7 @@ function toPath(pts, x, y) {
 }
 
 export default function IVChart({ measured, genuine = null, reveal = 1, showGenuine = false, showGap = false, showPmax = true, caption = null }) {
+  const { t } = useLang()
   if (!measured || measured.length < 2) return null
   const all = genuine ? [...measured, ...genuine] : measured
   const maxV = Math.max(...all.map((p) => p.v)) * 1.04
@@ -105,7 +107,7 @@ export default function IVChart({ measured, genuine = null, reveal = 1, showGenu
         {genuine && gapLabel && (
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: showGap ? 1 : 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
             <text x={gapLabel.x} y={gapLabel.y + 3} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#D64541" letterSpacing="0.08em">
-              LOST WATTS
+              {t('LOST WATTS')}
             </text>
           </motion.g>
         )}
@@ -138,7 +140,7 @@ export default function IVChart({ measured, genuine = null, reveal = 1, showGenu
           </g>
         )}
       </svg>
-      {caption && <p className="text-[11.5px] text-warmgrey mt-1">{caption}</p>}
+      {caption && <p className="text-[11.5px] text-warmgrey mt-1">{t(caption)}</p>}
     </div>
   )
 }

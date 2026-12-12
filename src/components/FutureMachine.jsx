@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import IVChart from './IVChart.jsx'
 import { futureProjection, genuineCurve } from '../lib/physics.js'
+import { useLang } from '../lib/i18n.jsx'
 
 // Future Machine (feature 21, spec §8e.2): drag the years and watch this
 // panel's curve shrink. Degradation follows the spec's health bands
@@ -10,6 +11,7 @@ import { futureProjection, genuineCurve } from '../lib/physics.js'
 const rs = (n) => `Rs ${Math.round(n).toLocaleString('en-PK')}`
 
 export default function FutureMachine({ result, inputs }) {
+  const { t } = useLang()
   const [years, setYears] = useState(0)
   const projection = useMemo(
     () => futureProjection(result, { labelW: inputs.labelW, rateRsPerW: result.rateRsPerW }),
@@ -20,15 +22,15 @@ export default function FutureMachine({ result, inputs }) {
     [inputs.labelW, inputs.labelIsc, inputs.labelVoc],
   )
   const at = projection.at(years)
-  const band = result.health >= 90 ? 'healthy panels fade slowest' : result.health >= 75 ? 'mid-health panels fade at the standard rate' : 'weak panels fade fastest'
+  const band = result.health >= 90 ? t('healthy panels fade slowest') : result.health >= 75 ? t('mid-health panels fade at the standard rate') : t('weak panels fade fastest')
 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[13px] text-ink">
-          Fading at <span className="font-bold text-navy">{(projection.rate * 100).toFixed(1)}% a year</span> — {band}.
+          {t('Fading at')} <span className="font-bold text-navy">{(projection.rate * 100).toFixed(1)}% {t('a year')}</span> — {band}.
         </p>
-        <p className="font-display font-bold text-navy text-[15px] whitespace-nowrap">+{years} {years === 1 ? 'YEAR' : 'YEARS'}</p>
+        <p className="font-display font-bold text-navy text-[15px] whitespace-nowrap">+{years} {years === 1 ? t('YEAR') : t('YEARS')}</p>
       </div>
 
       <input
@@ -38,7 +40,7 @@ export default function FutureMachine({ result, inputs }) {
         aria-label="Years into the future"
       />
       <div className="flex justify-between text-[10.5px] font-bold text-warmgrey -mt-0.5">
-        <span>TODAY</span><span>+5 YRS</span><span>+10 YRS</span>
+        <span>{t('TODAY')}</span><span>{t('+5 YRS')}</span><span>{t('+10 YRS')}</span>
       </div>
 
       <div className="mt-3">
@@ -47,17 +49,17 @@ export default function FutureMachine({ result, inputs }) {
           genuine={genuine}
           showGenuine
           showPmax={false}
-          caption={`Amber — this panel in +${years} ${years === 1 ? 'year' : 'years'} · Sky dashed — a genuine ${inputs.labelW}W panel today.`}
+          caption={t('Amber — this panel in +{y} years · Sky dashed — a genuine {w}W panel today.', { y: years, w: inputs.labelW })}
         />
       </div>
 
       <div className="flex items-end justify-between mt-2">
         <div>
-          <p className="text-[12px] font-semibold text-ink">{years === 0 ? 'True power today' : `True power in ${years} ${years === 1 ? 'year' : 'years'}`}</p>
+          <p className="text-[12px] font-semibold text-ink">{years === 0 ? t('True power today') : `True power in ${years} ${years === 1 ? 'year' : 'years'}`}</p>
           <p className="font-display font-bold text-navy text-[28px] leading-none mt-1">{Math.round(at.futurePmax)}W</p>
         </div>
         <div className="text-right">
-          <p className="text-[12px] font-semibold text-ink">Health then</p>
+          <p className="text-[12px] font-semibold text-ink">{t('Health then')}</p>
           <p className="font-display font-bold text-navy text-[20px] leading-none mt-1.5">{(at.futurePmax / inputs.labelW * 100).toFixed(1)}%</p>
         </div>
       </div>
@@ -72,7 +74,7 @@ export default function FutureMachine({ result, inputs }) {
         </p>
       )}
       {years === 0 && (
-        <p className="text-[12.5px] text-warmgrey mt-3.5">Drag the slider — every panel fades, but a panel that starts weak gives up its watts years earlier.</p>
+        <p className="text-[12.5px] text-warmgrey mt-3.5">{t('Drag the slider — every panel fades, but a panel that starts weak gives up its watts years earlier.')}</p>
       )}
     </div>
   )

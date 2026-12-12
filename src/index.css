@@ -94,3 +94,15 @@ body {
     linear-gradient(90deg, rgba(255, 255, 255, 0.20) 1px, transparent 1px);
   background-size: 100% 16.66%, 8.33% 100%;
 }
+
+/* Urdu mode: Nastaliq-friendly stack (system fonts first, Google Font is
+   enhancement only) + slightly larger line-height for Nastaliq script. */
+html[lang='ur'] body {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', system-ui, sans-serif;
+  line-height: 1.9;
+}
+html[lang='ur'] .font-display {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+html[dir='rtl'] .field { text-align: right; }

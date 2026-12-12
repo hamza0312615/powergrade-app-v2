@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { useCountUp } from '../lib/hooks.js'
+import { useLang } from '../lib/i18n.jsx'
 
 // How It Works (feature 25): three ideas, each with its own small living
 // diagram — the capacitor charging and sweeping, the curve drawing itself,
@@ -105,6 +106,7 @@ function CurveAnimation() {
 // 03 — the health gauge fills to the worked example's 74.8%, and the fair
 // price lands under it.
 function GaugeAnimation() {
+  const { t } = useLang()
   const health = useCountUp(74.8, { duration: 1600, decimals: 1 })
   return (
     <div>
@@ -132,7 +134,7 @@ function GaugeAnimation() {
         initial={{ opacity: 0, y: 6 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.7 }} transition={{ delay: 1.1, duration: 0.5 }}
         className="text-center font-display font-bold text-navy text-[15px] -mt-1"
       >
-        187 true watts → fair price Rs 17,765
+        {t('187 true watts → fair price Rs 17,765')}
       </motion.p>
     </div>
   )
@@ -161,38 +163,39 @@ const HARDWARE = [
 ]
 
 export default function Guide() {
+  const { t } = useLang()
   return (
     <div className="px-5 pt-6 pb-28 space-y-5">
       <header>
-        <h1 className="font-display font-bold text-navy text-[24px]">How It Works</h1>
-        <p className="text-[13px] text-warmgrey mt-0.5">Three ideas. That is the whole machine.</p>
+        <h1 className="font-display font-bold text-navy text-[24px]">{t('How It Works')}</h1>
+        <p className="text-[13px] text-warmgrey mt-0.5">{t('Three ideas. That is the whole machine.')}</p>
       </header>
       {STEPS.map(({ n, title, Animation, text }) => (
         <section key={n} className="card p-5">
           <p className="font-display font-bold text-amber-text text-[13px] tracking-widest">{n}</p>
-          <h2 className="font-display font-semibold text-navy text-[18px] mt-1">{title}</h2>
+          <h2 className="font-display font-semibold text-navy text-[18px] mt-1">{t(title)}</h2>
           <div className="bg-ivory rounded-2xl mt-3 px-3 py-2">
             <Animation />
           </div>
-          <p className="text-[13.5px] text-ink leading-relaxed mt-3">{text}</p>
+          <p className="text-[13.5px] text-ink leading-relaxed mt-3">{t(text)}</p>
         </section>
       ))}
 
       <section className="card p-5">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">WHAT YOU NEED</p>
+        <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">{t('WHAT YOU NEED')}</p>
         <div className="mt-3 space-y-3">
           {HARDWARE.map((h) => (
-            <div key={h.k} className="flex gap-3">
-              <p className="font-display font-bold text-navy text-[13.5px] w-[104px] shrink-0">{h.k}</p>
-              <p className="text-[13px] text-ink leading-relaxed">{h.v}</p>
+            <div key={t(h.k)} className="flex gap-3">
+              <p className="font-display font-bold text-navy text-[13.5px] w-[104px] shrink-0">{t(h.k)}</p>
+              <p className="text-[13px] text-ink leading-relaxed">{t(h.v)}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="rounded-card border-2 border-dashed border-[#EAD9AE] p-5">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-amber-text">HONEST LIMITS</p>
-        <p className="text-[13px] text-ink mt-1.5">Electrically invisible cracks can be missed. This is not a lab certificate.</p>
+        <p className="text-[11px] font-bold tracking-[0.14em] text-amber-text">{t('HONEST LIMITS')}</p>
+        <p className="text-[13px] text-ink mt-1.5">{t('Electrically invisible cracks can be missed. This is not a lab certificate.')}</p>
       </section>
     </div>
   )

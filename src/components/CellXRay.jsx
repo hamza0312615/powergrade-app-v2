@@ -1,5 +1,6 @@
 import React from 'react'
 import { xrayPattern } from '../lib/physics.js'
+import { useLang } from '../lib/i18n.jsx'
 
 // Cell Fault X-Ray (feature 22, spec §8e.3): the panel drawn as its 6×12
 // cell grid, lit by the curve's fault signature. The physics decides which
@@ -18,6 +19,7 @@ const MODE_LINES = {
 }
 
 export default function CellXRay({ result }) {
+  const { t } = useLang()
   const pattern = xrayPattern(result)
   const { mode, cols, darkRow } = pattern
 
@@ -40,8 +42,8 @@ export default function CellXRay({ result }) {
           )}
         </div>
       </div>
-      <p className="text-[13px] text-ink leading-relaxed mt-3">{MODE_LINES[mode]}</p>
-      <p className="text-[12px] text-warmgrey italic mt-1.5">Suspected area — estimated from curve shape.</p>
+      <p className="text-[13px] text-ink leading-relaxed mt-3">{t(MODE_LINES[mode])}</p>
+      <p className="text-[12px] text-warmgrey italic mt-1.5">{t('Suspected area — estimated from curve shape.')}</p>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { nextLiveReading, getBoxState, onBoxStateChange } from '../lib/engine.js'
 import { sunStability } from '../lib/physics.js'
+import { useLang } from '../lib/i18n.jsx'
 
 const WINDOW = 60 // seconds of telemetry kept on screen
 
@@ -12,6 +13,7 @@ const WINDOW = 60 // seconds of telemetry kept on screen
 // engine.nextLiveReading — the ESP32 box when connected this session,
 // the demo stream otherwise, and it says which, honestly.
 export default function Live({ onNavigate }) {
+  const { t } = useLang()
   const [readings, setReadings] = useState([])
   const [src, setSrc] = useState(() => (getBoxState().status === 'connected' ? 'esp32' : 'demo'))
   const [note, setNote] = useState(null)
@@ -77,43 +79,43 @@ export default function Live({ onNavigate }) {
   return (
     <div className="px-5 pt-6 pb-28 space-y-5">
       <header>
-        <h1 className="font-display font-bold text-navy text-[24px]">Live Multimeter</h1>
+        <h1 className="font-display font-bold text-navy text-[24px]">{t('Live Multimeter')}</h1>
         <p className="text-[13px] text-warmgrey mt-0.5">
           {src === 'esp32'
-            ? 'Streaming from your ESP32 box — the real panel, once a second.'
-            : 'The box as a live solar multimeter — demo stream until the box connects in the Test tab.'}
+            ? t('Streaming from your ESP32 box — the real panel, once a second.')
+            : t('The box as a live solar multimeter — demo stream until the box connects in the Test tab.')}
         </p>
       </header>
 
       <div className="grid grid-cols-2 gap-3">
         <section className="card p-4">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">VOLTAGE</p>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">{t('VOLTAGE')}</p>
           <p className="font-display font-bold text-sky text-[30px] leading-none mt-2">
             {now ? now.v.toFixed(1) : '—'}<span className="text-[18px]">V</span>
           </p>
-          <p className="text-[11.5px] text-warmgrey mt-1.5">Panel, live</p>
+          <p className="text-[11.5px] text-warmgrey mt-1.5">{t('Panel, live')}</p>
         </section>
         <section className="card p-4">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">BACK TEMP</p>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">{t('BACK TEMP')}</p>
           <p className="font-display font-bold text-amber-deep text-[30px] leading-none mt-2">
             {now && now.t != null ? now.t.toFixed(1) : '—'}<span className="text-[18px]">°C</span>
           </p>
-          <p className="text-[11.5px] text-warmgrey mt-1.5">{src === 'esp32' ? (now && now.t != null ? 'DS18B20 sensor' : 'No temp sensor reading') : 'Demo temperature'}</p>
+          <p className="text-[11.5px] text-warmgrey mt-1.5">{src === 'esp32' ? (now && now.t != null ? t('DS18B20 sensor') : t('No temp sensor reading')) : t('Demo temperature')}</p>
         </section>
       </div>
 
       <section className="card p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">LAST 60 SECONDS</p>
+          <p className="text-[11px] font-bold tracking-[0.14em] text-warmgrey">{t('LAST 60 SECONDS')}</p>
           <span className={`flex items-center gap-1.5 text-[11px] font-bold ${sunTone}`}>
-            <span className={`w-2 h-2 rounded-full ${sunDot} animate-pulse`} /> {stability.label}
+            <span className={`w-2 h-2 rounded-full ${sunDot} animate-pulse`} /> {t(stability.label)}
           </span>
         </div>
         <div className="flex gap-3 text-[10.5px] font-bold mt-3">
-          <span className="flex items-center gap-1 text-sky"><span className="w-4 h-[3px] rounded bg-sky inline-block" /> VOLTAGE</span>
-          <span className="flex items-center gap-1 text-amber-deep"><span className="w-4 h-[3px] rounded bg-amber-deep inline-block" /> TEMP</span>
+          <span className="flex items-center gap-1 text-sky"><span className="w-4 h-[3px] rounded bg-sky inline-block" /> {t('VOLTAGE')}</span>
+          <span className="flex items-center gap-1 text-amber-deep"><span className="w-4 h-[3px] rounded bg-amber-deep inline-block" /> {t('TEMP')}</span>
           <span className="ml-auto text-warmgrey font-semibold normal-case tracking-normal">
-            {src === 'esp32' ? 'ESP32 BOX' : 'DEMO STREAM'}
+            {src === 'esp32' ? t('ESP32 BOX') : t('DEMO STREAM')}
           </span>
         </div>
         <svg viewBox="0 0 100 36" className="w-full h-28 mt-2" preserveAspectRatio="none" aria-hidden="true">
@@ -128,8 +130,7 @@ export default function Live({ onNavigate }) {
           )}
         </svg>
         <p className="text-[12px] text-warmgrey">
-          Voltage {range('v', 'V', 1)} · Temp {range('t', '°C', 1)} over the last minute.
-          Shade, clouds and heat show up here before they show up in a test — test when the sun reads STABLE.
+          {t('Voltage {v} · Temp {t} over the last minute. Shade, clouds and heat show up here before they show up in a test — test when the sun reads STABLE.', { v: range('v', 'V', 1), t: range('t', '°C', 1) })}
         </p>
         {note && <p className="text-[12.5px] font-semibold text-amber-text mt-2.5">{note}</p>}
       </section>
@@ -139,7 +140,7 @@ export default function Live({ onNavigate }) {
         onClick={() => onNavigate('test')}
         className="btn-amber w-full py-4 rounded-card shadow-amberGlow text-[16px] tracking-wide"
       >
-        RUN TEST
+        {t('RUN TEST')}
       </motion.button>
     </div>
   )
