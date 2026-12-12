@@ -20,7 +20,7 @@ const SCREENS = { home: Home, test: Test, result: Result, passport: Passport, li
 function LangToggle() {
   const { lang, setLang } = useLang()
   return (
-    <div className="flex items-center justify-end px-5" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 30px)' }}>
+    <div className="flex items-center justify-end px-5" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 14px)' }}>
       <button
         onClick={() => setLang(lang === 'ur' ? 'en' : 'ur')}
         className="px-4 py-2 rounded-full btn-navy text-[13px] font-bold shadow-warmSm"
